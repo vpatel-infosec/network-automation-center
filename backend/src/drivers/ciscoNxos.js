@@ -18,6 +18,7 @@ const ciscoNxos = {
     enterConfig: ['configure terminal'],
     exitConfig: ['end'],
     save: ['copy running-config startup-config'],
+    metrics: ['show processes cpu', 'show interfaces'],
   },
   prepare(conn, { device, credential }) {
     return prepareCliSession(conn, device, ciscoNxos, credential);

@@ -22,6 +22,7 @@ const ubiquiti = {
     enterConfig: ['configure'],
     exitConfig: ['exit'],
     save: ['write memory'],
+    metrics: ['show cpu utilization', 'show interfaces'],
   },
   prepare(conn, { device, credential }) {
     return prepareCliSession(conn, device, ubiquiti, credential);

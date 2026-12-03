@@ -1,3 +1,5 @@
+import { parseMetrics } from '../drivers/base.js';
+
 import Device from '../models/Device.js';
 import ConfigVersion from '../models/ConfigVersion.js';
 import Schedule from '../models/Schedule.js';
@@ -172,6 +174,57 @@ export async function testConnection(id, user) {
   }
 }
 
+export async function testConnection(id, user) {
+  const device = await getDevice(id, { withCredential: true });
+  if (!device.credential) throw new AppError('Device has no credential assigned', 400);
+  const driver = resolveDriver(device);
+  const startedAt = Date.now();
+  try {
+    const output = await withDeviceSession(device, device.credential, async (session, drv) => {
+      const idOut = await drv.identify(session, { device });
+      // Try fetching metrics if driver supports metrics command
+      let metricsOutput = '';
+      try {
+        const metricCmds = resolveCommands(device, drv, 'metrics');
+        if (metricCmds.length) {
+          for (const cmd of metricCmds) {
+            metricsOutput += `${await session.runCommand(cmd, { timeout: 15000 })}\n`;
+          }
+        }
+      } catch {
+        // metrics command optional
+      }
+      return { idOut, metricsOutput };
+    });
+
+    const latencyMs = Date.now() - startedAt;
+    const parsedMetrics = parseMetrics(output.metricsOutput || output.idOut);
+
+    device.status.reachable = true;
+    device.status.latencyMs = latencyMs;
+    device.status.lastCheckedAt = new Date();
+    device.status.lastCheckMessage = shortMessage(output.idOut);
+    device.status.cpuPercent = parsedMetrics.cpuPercent;
+    device.status.topInterface = parsedMetrics.topInterface;
+    device.status.topInterfacePercent = parsedMetrics.topInterfacePercent;
+    device.status.processCount = parsedMetrics.processCount;
+    device.status.topProcess = parsedMetrics.topProcess;
+    device.status.topProcessPercent = parsedMetrics.topProcessPercent;
+    device.status.metricsCheckedAt = new Date();
+
+    await device.save();
+    await audit({ user, action: 'device.test', entity: 'device', entityId: device._id, details: { reachable: true, latencyMs, driver: driver.id, cpuPercent: parsedMetrics.cpuPercent } });
+    return { reachable: true, latencyMs, driver: driver.id, output: output.idOut, metrics: parsedMetrics };
+  } catch (error) {
+    device.status.reachable = false;
+    device.status.lastCheckedAt = new Date();
+    device.status.lastCheckMessage = error.message;
+    await device.save();
+    await audit({ user, action: 'device.test', entity: 'device', entityId: device._id, details: { reachable: false, error: error.message } });
+    return { reachable: false, driver: driver.id, error: error.message };
+  }
+}
+
 export async function testAllConnections(user, deviceIds) {
   const filter = Array.isArray(deviceIds) ? { _id: { $in: deviceIds } } : {};
   const devices = await Device.find(filter).select('_id name').sort({ name: 1 });
@@ -212,6 +265,17 @@ export async function testAllConnections(user, deviceIds) {
     ? result.value
     : { deviceId: String(devices[index]._id), name: devices[index].name, reachable: false, error: result.reason?.message || 'Live check failed' });
   const online = results.filter((result) => result.reachable).length;
+        return {
+          deviceId: String(device._id),
+          name: device.name,
+          reachable: result.reachable,
+          latencyMs: result.latencyMs,
+          driver: result.driver,
+          cpuPercent: result.metrics?.cpuPercent,
+          topInterface: result.metrics?.topInterface,
+          topInterfacePercent: result.metrics?.topInterfacePercent,
+          error: result.error,
+        };
   return { total: results.length, online, offline: results.length - online, results };
 }
 

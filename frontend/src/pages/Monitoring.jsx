@@ -535,6 +535,17 @@ export default function Monitoring() {
           {monitoring.onlineDevices.length ? (
             <table className="table">
               <thead>
+                  <thead>
+                <tr>
+                  <th />
+                  <th>Device</th>
+                  <th>Host</th>
+                  <th>CPU (%)</th>
+                  <th>Top Interface (%)</th>
+                  <th>Last check</th>
+                  {canOperate ? <th>Backup</th> : null}
+                </tr>
+              </thead>
                 <tr>
                   <th />
                   <th>Device</th>
@@ -548,6 +559,36 @@ export default function Monitoring() {
                   <tr key={device._id || device.name}>
                     <td>
                       <Dot ok={Boolean(device.status?.reachable)} title={device.status?.lastCheckMessage || 'reachable'} />
+                    <td className="muted small">{device.host}</td>
+                    <td>
+                      {device.status?.cpuPercent !== undefined && device.status?.cpuPercent !== null ? (
+                        <div className="row gap" style={{ alignItems: 'center', width: '100px' }}>
+                          <span className="bar-track" style={{ flex: 1, height: '8px' }}>
+                            <span className="bar-fill" style={{ width: `${device.status.cpuPercent}%` }} />
+                          </span>
+                          <span className="small tabular">{device.status.cpuPercent}%</span>
+                        </div>
+                      ) : (
+                        <span className="muted small">—</span>
+                      )}
+                    </td>
+                    <td>
+                      {device.status?.topInterface ? (
+                        <div className="stack small-gap">
+                          <span className="small">{device.status.topInterface}</span>
+                          {device.status?.topInterfacePercent !== undefined && device.status?.topInterfacePercent !== null ? (
+                            <div className="row gap" style={{ alignItems: 'center', width: '100px' }}>
+                              <span className="bar-track" style={{ flex: 1, height: '8px' }}>
+                                <span className="bar-fill" style={{ width: `${device.status.topInterfacePercent}%` }} />
+                              </span>
+                              <span className="small tabular">{device.status.topInterfacePercent}%</span>
+                            </div>
+                          ) : null}
+                        </div>
+                      ) : (
+                        <span className="muted small">—</span>
+                      )}
+                    </td>
                     </td>
                     <td>
                       <Link className="link" to={`/devices/${device._id}`}>

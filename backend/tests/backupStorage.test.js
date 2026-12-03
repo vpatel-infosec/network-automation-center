@@ -11,9 +11,9 @@ test('backup object keys are versioned and keep device names inside one path seg
   const version = { version: 7 };
   const runningKey = backupObjectKey(device, version);
   const startupKey = startupObjectKey(device, version);
-  assert.equal(runningKey, 'devices/192.0.2.10_Core_Switch-device-id/running-config-v7.cfg');
-  assert.equal(startupKey, 'devices/192.0.2.10_Core_Switch-device-id/startup-config-v7.cfg');
-  assert.equal(runningKey.split('/').length, 3);
+  assert.equal(runningKey, 'devices/192.0.2.10_Core_Switch-device-id/managed/running-config-v7.cfg');
+  assert.equal(startupKey, 'devices/192.0.2.10_Core_Switch-device-id/managed/startup-config-v7.cfg');
+  assert.equal(runningKey.split('/').length, 4);
 });
 
 test('mirrors a configuration snapshot to the configured file-server directory', async () => {
@@ -38,7 +38,7 @@ test('mirrors a configuration snapshot to the configured file-server directory',
     assert.equal(result.provider, 'file_server');
     assert.equal(result.status, 'stored');
     assert.equal(await fs.readFile(path.join(root, ...result.key.split('/')), 'utf8'), version.content);
-    assert.equal(result.startupKey, 'devices/192.0.2.2_access-01-device-id/startup-config-v3.cfg');
+    assert.equal(result.startupKey, 'devices/192.0.2.2_access-01-device-id/managed/startup-config-v3.cfg');
     assert.equal(await fs.readFile(path.join(root, ...result.startupKey.split('/')), 'utf8'), version.startupContent);
     assert.equal(getBackupStorageStatus().fileServer.enabled, true);
   } finally {

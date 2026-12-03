@@ -19,7 +19,7 @@ export function startupObjectKey(device, version) {
 }
 
 export function backupFolderKey(device) {
-  return `devices/${safeSegment(device.host)}_${safeSegment(device.name)}-${String(device._id)}`;
+  return `devices/${safeSegment(device.host)}_${safeSegment(device.name)}-${String(device._id)}/managed`;
 }
 
 function getS3Client() {
@@ -90,7 +90,7 @@ export function getBackupStorageStatus() {
   const { filePath, s3 } = config.backupStorage;
   return {
     primary: 'MongoDB',
-    fileServer: { enabled: Boolean(filePath) },
+    fileServer: { enabled: Boolean(filePath), path: filePath },
     cloud: {
       enabled: Boolean(s3.bucket),
       provider: 'S3-compatible',

@@ -22,6 +22,7 @@ const juniper = {
     enterConfig: ['configure'],
     exitConfig: ['commit and-quit'],
     save: [],
+    metrics: ['show system processes summary', 'show interfaces extensive'],
   },
   prepare(conn, { device, credential }) {
     return prepareCliSession(conn, device, juniper, credential);

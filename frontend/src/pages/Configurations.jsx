@@ -367,8 +367,8 @@ export default function Configurations() {
             </div>
             <div className="row gap wrap">
               <span className="badge badge-ok">MongoDB primary</span>
-              <span className={`badge ${storageStatus?.fileServer?.enabled ? 'badge-ok' : 'badge-muted'}`}>
-                File server {storageStatus ? (storageStatus.fileServer.enabled ? 'enabled' : 'not configured') : 'checking'}
+              <span className={`badge ${storageStatus?.fileServer?.enabled ? 'badge-ok' : 'badge-muted'}`} title={storageStatus?.fileServer?.enabled ? `Path: ${storageStatus.fileServer.path}` : undefined}>
+                File server {storageStatus ? (storageStatus.fileServer.enabled ? `enabled (${storageStatus.fileServer.path})` : 'not configured') : 'checking'}
               </span>
               <span className={`badge ${storageStatus?.cloud?.enabled ? 'badge-ok' : 'badge-muted'}`}>
                 Cloud {storageStatus ? (storageStatus.cloud.enabled ? `enabled · ${storageStatus.cloud.provider}` : 'not configured') : 'checking'}

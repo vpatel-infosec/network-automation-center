@@ -52,6 +52,13 @@ const deviceSchema = new mongoose.Schema(
         default: 'never',
       },
       lastBackupMessage: { type: String, default: '' },
+      cpuPercent: { type: Number, min: 0, max: 100 },
+      topInterface: { type: String, default: '' },
+      topInterfacePercent: { type: Number, min: 0, max: 100 },
+      processCount: { type: Number },
+      topProcess: { type: String, default: '' },
+      topProcessPercent: { type: Number, min: 0, max: 100 },
+      metricsCheckedAt: { type: Date },
     },
   },
   { timestamps: true }

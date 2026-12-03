@@ -21,6 +21,7 @@ const arubaOs = {
     enterConfig: ['configure terminal'],
     exitConfig: ['end'],
     save: ['write memory'],
+    metrics: ['show cpu utilization', 'show interfaces'],
   },
   prepare(conn, { device, credential }) {
     return prepareCliSession(conn, device, arubaOs, credential);
