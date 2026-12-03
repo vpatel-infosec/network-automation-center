@@ -146,34 +146,6 @@ export async function deleteDevice(id, user) {
   return device;
 }
 
-/** Connect, run the driver identify command and persist the result on the device. */
-export async function testConnection(id, user) {
-  const device = await getDevice(id, { withCredential: true });
-  if (!device.credential) throw new AppError('Device has no credential assigned', 400);
-  const driver = resolveDriver(device);
-  const startedAt = Date.now();
-  try {
-    const output = await withDeviceSession(device, device.credential, (session, drv) =>
-      drv.identify(session, { device })
-    );
-    const latencyMs = Date.now() - startedAt;
-    device.status.reachable = true;
-    device.status.latencyMs = latencyMs;
-    device.status.lastCheckedAt = new Date();
-    device.status.lastCheckMessage = shortMessage(output);
-    await device.save();
-    await audit({ user, action: 'device.test', entity: 'device', entityId: device._id, details: { reachable: true, latencyMs, driver: driver.id } });
-    return { reachable: true, latencyMs, driver: driver.id, output };
-  } catch (error) {
-    device.status.reachable = false;
-    device.status.lastCheckedAt = new Date();
-    device.status.lastCheckMessage = error.message;
-    await device.save();
-    await audit({ user, action: 'device.test', entity: 'device', entityId: device._id, details: { reachable: false, error: error.message } });
-    return { reachable: false, driver: driver.id, error: error.message };
-  }
-}
-
 export async function testConnection(id, user) {
   const device = await getDevice(id, { withCredential: true });
   if (!device.credential) throw new AppError('Device has no credential assigned', 400);

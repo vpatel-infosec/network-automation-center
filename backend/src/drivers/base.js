@@ -167,8 +167,6 @@ export function parseMetrics(output) {
     topProcessPercent,
   };
 }
-  parseMetrics,
-
 
 const CONFIRM_PROMPT = /\((?:y\/n|yes\/no)\)|\[(?:y\/n|yes\/no)\]/i;
 
@@ -215,4 +213,5 @@ export default {
   cliBackup,
   cliRunCommands,
   pushConfigViaCli,
+  parseMetrics,
 };
