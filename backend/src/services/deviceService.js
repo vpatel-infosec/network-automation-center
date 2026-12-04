@@ -182,6 +182,7 @@ export async function testConnection(id, user) {
     device.status.processCount = parsedMetrics.processCount;
     device.status.topProcess = parsedMetrics.topProcess;
     device.status.topProcessPercent = parsedMetrics.topProcessPercent;
+    device.status.hardwareModules = parsedMetrics.hardwareModules;
     device.status.metricsCheckedAt = new Date();
 
     await device.save();

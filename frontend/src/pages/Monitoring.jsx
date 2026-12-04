@@ -123,6 +123,39 @@ function StatCard({ label, value, tone = '', hint }) {
     </div>
   );
 }
+function HardwareModulesModal({ device, onClose }) {
+  const modules = device.status?.hardwareModules || [];
+  return (
+    <Modal title={`Hardware modules: ${device.name}`} subtitle={`${modules.length} module(s) detected`} onClose={onClose} wide>
+      {modules.length ? (
+        <table className="table">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Product Number</th>
+              <th>Serial Number</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            {modules.map((m, i) => (
+              <tr key={i}>
+                <td className="small"><strong>{m.name}</strong></td>
+                <td className="small mono">{m.productNumber || '—'}</td>
+                <td className="small mono">{m.serialNumber || '—'}</td>
+                <td className="muted small">{m.description}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : (
+        <EmptyState title="No modules detected" message="Run a live check to fetch hardware inventory data from this device." />
+      )}
+    </Modal>
+  );
+}
+
+
 
 export default function Monitoring() {
   const [monitoring, setMonitoring] = useState({ total: 0, online: 0, offline: 0, byVendor: [], onlineDevices: [], offlineDevices: [] });
@@ -134,6 +167,7 @@ export default function Monitoring() {
   const [snapshotName, setSnapshotName] = useState('');
   const [uploadedFileName, setUploadedFileName] = useState('');
   const [uploadedRows, setUploadedRows] = useState([]);
+  const [viewingModulesDevice, setViewingModulesDevice] = useState(null);
   const [uploading, setUploading] = useState(false);
   const [checkingUpload, setCheckingUpload] = useState(false);
   const [backupDownloadId, setBackupDownloadId] = useState('');
@@ -535,21 +569,13 @@ export default function Monitoring() {
           {monitoring.onlineDevices.length ? (
             <table className="table">
               <thead>
-                  <thead>
                 <tr>
                   <th />
                   <th>Device</th>
                   <th>Host</th>
                   <th>CPU (%)</th>
                   <th>Top Interface (%)</th>
-                  <th>Last check</th>
-                  {canOperate ? <th>Backup</th> : null}
-                </tr>
-              </thead>
-                <tr>
-                  <th />
-                  <th>Device</th>
-                  <th>Host</th>
+                  <th>Modules</th>
                   <th>Last check</th>
                   {canOperate ? <th>Backup</th> : null}
                 </tr>
@@ -559,6 +585,22 @@ export default function Monitoring() {
                   <tr key={device._id || device.name}>
                     <td>
                       <Dot ok={Boolean(device.status?.reachable)} title={device.status?.lastCheckMessage || 'reachable'} />
+                    </td>
+                    <td>
+                      <Link className="link" to={`/devices/${device._id}`}>
+                        {device.name}
+                      </Link>
+                      <span className="muted small block">{titleCase(device.vendor)} · {titleCase(device.deviceType)}</span>
+                    </td>
+                    <td>
+                      {device.status?.hardwareModules?.length ? (
+                        <button type="button" className="btn ghost sm" onClick={() => setViewingModulesDevice(device)}>
+                          {device.status.hardwareModules.length} module(s)
+                        </button>
+                      ) : (
+                        <span className="muted small">—</span>
+                      )}
+                    </td>
                     <td className="muted small">{device.host}</td>
                     <td>
                       {device.status?.cpuPercent !== undefined && device.status?.cpuPercent !== null ? (
@@ -589,14 +631,6 @@ export default function Monitoring() {
                         <span className="muted small">—</span>
                       )}
                     </td>
-                    </td>
-                    <td>
-                      <Link className="link" to={`/devices/${device._id}`}>
-                        {device.name}
-                      </Link>
-                      <span className="muted small block">{titleCase(device.vendor)} · {titleCase(device.deviceType)}</span>
-                    </td>
-                    <td className="muted small">{device.host}</td>
                     <td className="muted small">{timeAgo(device.status?.lastCheckedAt)}</td>
                     {canOperate ? (
                       <td>
@@ -608,6 +642,10 @@ export default function Monitoring() {
                         >
                           {backupDownloadId === String(device._id) ? 'Backing up...' : 'Backup & download'}
                         </button>
+      {viewingModulesDevice ? (
+        <HardwareModulesModal device={viewingModulesDevice} onClose={() => setViewingModulesDevice(null)} />
+      ) : null}
+
                       </td>
                     ) : null}
                   </tr>

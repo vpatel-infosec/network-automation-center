@@ -18,7 +18,7 @@ const ciscoIos = {
     enterConfig: ['configure terminal'],
     exitConfig: ['end'],
     save: ['write memory'],
-    metrics: ['show processes cpu sorted', 'show interfaces'],
+    metrics: ['show processes cpu sorted', 'show interfaces', 'show inventory'],
   },
   prepare(conn, { device, credential }) {
     return prepareCliSession(conn, device, ciscoIos, credential);

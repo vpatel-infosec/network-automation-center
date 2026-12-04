@@ -59,6 +59,14 @@ const deviceSchema = new mongoose.Schema(
       topProcess: { type: String, default: '' },
       topProcessPercent: { type: Number, min: 0, max: 100 },
       metricsCheckedAt: { type: Date },
+      hardwareModules: [
+        {
+          name: { type: String },
+          description: { type: String },
+          productNumber: { type: String },
+          serialNumber: { type: String },
+        },
+      ],
     },
   },
   { timestamps: true }
