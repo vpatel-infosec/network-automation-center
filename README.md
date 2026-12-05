@@ -6,7 +6,8 @@
 </p>
 
 <p align="center">
-  <img alt="Node.js" src="https://img.shields.io/badge/Node.js-18%2B-43853D?logo=node.js&logoColor=white">
+  <img alt="Python" src="https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white">
+  <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-0.110%2B-009688?logo=fastapi&logoColor=white">
   <img alt="React" src="https://img.shields.io/badge/React-18-149ECA?logo=react&logoColor=white">
   <img alt="MongoDB" src="https://img.shields.io/badge/MongoDB-7-47A248?logo=mongodb&logoColor=white">
   <img alt="Docker Compose" src="https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white">
@@ -33,16 +34,16 @@ discovery, scheduled automation, and audit history into one place.
 | Network topology | Verify targets and discover links using CDP and LLDP; combine results when both protocols are available |
 | Operations | Concurrent jobs, live progress, cancellation, cron schedules, dashboard metrics, and audit events |
 | Access control | First-user administrator setup and `admin`, `operator`, and `viewer` roles |
-| Deployment | Local Windows development or Docker Compose with MongoDB, API, and nginx-served frontend |
+| Deployment | Local Windows development or Docker Compose with MongoDB, Python FastAPI API, and nginx-served frontend |
 
 ## Architecture
 
 ```mermaid
 flowchart LR
     U[Operations team] -->|Browser| F[React and Vite UI]
-    F -->|REST and Socket.IO| B[Express API]
-    B -->|Mongoose| M[(MongoDB)]
-    B -->|SSH CLI| D[Network devices]
+    F -->|REST and WebSocket| B[FastAPI Python API]
+    B -->|Beanie ODM| M[(MongoDB)]
+    B -->|SSH via Netmiko| D[Network devices]
     B -->|HTTPS RESTCONF| R[IOS-XE devices]
     F -. production proxy .-> N[nginx]
     N -. serves UI and forwards API .-> B
@@ -58,9 +59,9 @@ can reach device management addresses and required SSH or HTTPS ports.
 | Layer | Technology |
 | --- | --- |
 | Frontend | React 18, React Router, Vite, Axios |
-| Backend | Node.js (ES modules), Express 4, Socket.IO |
-| Database | MongoDB 7, Mongoose 8 |
-| Device connectivity | SSH via `ssh2`; HTTPS RESTCONF for supported IOS-XE devices |
+| Backend | Python 3.12, FastAPI 0.110+, Uvicorn, Beanie ODM |
+| Database | MongoDB 7, Motor (async driver) |
+| Device connectivity | SSH via Netmiko/Scrapli; HTTPS RESTCONF for supported IOS-XE devices |
 | Deployment | Docker Compose; nginx serves the production frontend |
 
 ## Features
@@ -129,7 +130,7 @@ can reach device management addresses and required SSH or HTTPS ports.
 
 ## Requirements
 
-- Node.js 18.17 or newer and npm.
+- Python 3.12 or newer and pip.
 - MongoDB 7, either local, remote, or provided through Docker.
 - Docker Desktop / Docker Engine with Compose for the container deployment.
 - Network routing and firewall access from the backend host to device management
@@ -156,21 +157,20 @@ variables instead of relying on development-only data.
 ### Manual local setup
 
 1. Start MongoDB and make it available at the URI configured for the backend.
-2. In `backend`, install dependencies, configure `backend/.env`, and start the
-   API:
+2. In `backend-py`, create a virtual environment, install dependencies, configure
+   `backend-py/.env`, and start the API:
 
    ```powershell
-   Set-Location .\backend
+   Set-Location .\backend-py
    Copy-Item .env.example .env
-   npm install
-   npm run gen:key
-   npm run dev
+   python -m venv venv
+   .\venv\Scripts\Activate.ps1
+   pip install -r requirements.txt
+   uvicorn app.main:app --host 0.0.0.0 --port 5000 --reload
    ```
 
-   Put strong, unique `JWT_SECRET` and `CREDENTIAL_KEY` values in the backend
-   environment file. `CREDENTIAL_KEY` must be 64 hexadecimal characters. Keep
-   the key stable: changing it makes previously encrypted device credentials
-   unreadable.
+   Put a strong, unique `SECRET_KEY` value in the backend environment file.
+   Keep the key stable: changing it invalidates issued JWT tokens.
 3. In another terminal, install and run the frontend:
 
    ```powershell
@@ -184,16 +184,15 @@ proxy targets the backend on port 5000.
 
 ## Run with Docker Compose
 
-Create a root `.env` file from `.env.example`, then set strong secrets. Generate
-two independent 32-byte hexadecimal secrets with Node.js:
+Create a root `.env` file from `.env.example`, then set a strong secret. Generate
+a random 32-byte hexadecimal secret with Python:
 
 ```powershell
 Copy-Item .env.example .env
-node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+python3 -c "import secrets; print(secrets.token_hex(32))"
 ```
 
-Use one generated value for `JWT_SECRET` and a second for `CREDENTIAL_KEY`, then
-start the stack:
+Use the generated value for `SECRET_KEY`, then start the stack:
 
 ```powershell
 docker compose up -d --build
@@ -216,30 +215,18 @@ to delete the database.
 
 The backend reads environment variables from its environment (and its local
 `.env` file in development). The Compose deployment reads the root `.env` file.
-See `backend/.env.example` and `.env.example` for the templates.
+See `backend-py/.env.example` and `.env.example` for the templates.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `NODE_ENV` | `development` | Production mode enforces stronger secrets and hides internal errors |
-| `PORT` | `5000` | Backend HTTP port |
+| `SECRET_KEY` | None (required) | JWT signing secret; set a unique strong value |
 | `MONGODB_URI` | `mongodb://127.0.0.1:27017/network_automation` | MongoDB connection string |
-| `JWT_SECRET` | Development fallback | JWT signing secret; set a unique strong value outside local experiments |
-| `JWT_EXPIRES_IN` | `12h` | JWT lifetime |
-| `CREDENTIAL_KEY` | Development fallback | 64-hex-character AES-256-GCM key for stored device secrets |
+| `PORT` | `5000` | Backend HTTP port |
 | `CORS_ORIGIN` | `http://localhost:5173` | Comma-separated allowed browser origins |
 | `SSH_READY_TIMEOUT_MS` | `20000` | SSH connection readiness timeout |
 | `SSH_COMMAND_TIMEOUT_MS` | `60000` | Default device command timeout |
 | `SSH_LONG_COMMAND_TIMEOUT_MS` | `180000` | Timeout for longer operations such as backups |
 | `JOB_CONCURRENCY` | `5` | Maximum devices processed concurrently per job |
-| `BACKUP_FILE_STORAGE_PATH` | `/var/lib/nac-backups` (Compose) | Backend path for mirrored configuration files |
-| `BACKUP_FILE_STORAGE_HOST_PATH` | `backup-files` (Compose) | Named volume or mounted host/file-server path mapped into the backend container |
-| `BACKUP_S3_BUCKET` | Unset | Enables S3-compatible cloud copies when set |
-| `BACKUP_S3_REGION` | `us-east-1` | S3-compatible bucket region |
-| `BACKUP_S3_ENDPOINT` | Unset | Optional custom endpoint for MinIO, R2, or another S3-compatible service |
-| `BACKUP_S3_ACCESS_KEY_ID` | Unset | Optional static S3 access key; otherwise the AWS SDK credential chain is used |
-| `BACKUP_S3_SECRET_ACCESS_KEY` | Unset | Optional static S3 secret key |
-| `BACKUP_S3_FORCE_PATH_STYLE` | `false` | Use path-style S3 requests (automatically enabled for custom endpoints) |
-| `RESTCONF_VERIFY_TLS` | `false` | Whether RESTCONF TLS certificates are verified |
 | `LOG_LEVEL` | `info` | Application log verbosity |
 | `HTTP_PORT` | `8080` (Compose) | Host port for the frontend container |
 
@@ -319,11 +306,11 @@ Clients can subscribe to job progress events.
 
 ## Security and operations
 
-- User passwords are hashed; device credentials are encrypted with AES-256-GCM.
+- User passwords are hashed; device credentials are encrypted at rest.
 - Keep `.env` files and generated credentials out of source control. Never put
   real network passwords, keys, tokens, or production database dumps in issues
   or commits.
-- Use unique secrets in production and protect `CREDENTIAL_KEY` with a secret
+- Use unique secrets in production and protect `SECRET_KEY` with a secret
   manager and secure backup. Key rotation requires a deliberate data migration.
 - Put the app behind HTTPS for shared or internet-facing use. Restrict access to
   the backend and MongoDB ports; expose only the intended reverse-proxy entry.
@@ -337,17 +324,17 @@ Clients can subscribe to job progress events.
 ## Development and tests
 
 ```powershell
-Set-Location .\backend
-npm test
-npm run smoke
+Set-Location .\backend-py
+.\venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+pytest
 
 Set-Location ..\frontend
 npm run lint
 npm run build
 ```
 
-Backend tests use Node's built-in test runner. The smoke test exercises API
-flows against an in-memory MongoDB. Frontend lint and build commands verify the
+Backend tests use pytest. Frontend lint and build commands verify the
 React source and production bundle.
 
 ## Known limitations
