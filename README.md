@@ -288,7 +288,7 @@ for login, registration during setup, setup status, and health checks.
 
 | Area | Common endpoints |
 | --- | --- |
-| Authentication | `POST /api/auth/login`, `POST /api/auth/register`, `GET /api/auth/setup-status` |
+| Authentication | `POST /api/auth/login`, `POST /api/auth/register`, `GET /api/auth/setup-status`, `GET /api/auth/me` |
 | Devices | `GET/POST /api/devices`, `POST /api/devices/bulk`, `GET/PATCH/DELETE /api/devices/:id`, `POST /api/devices/:id/test`, `POST /api/devices/:id/backup`, `GET /api/devices/monitoring` |
 | Sites | `GET/POST /api/sites`, `PATCH/DELETE /api/sites/:id` |
 | Topology | `POST /api/topology/verify`, `POST /api/topology/build` |

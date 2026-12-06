@@ -73,9 +73,6 @@ export default function Dashboard() {
           <button type="button" className="btn ghost" onClick={load}>
             Refresh
           </button>
-          <Link className="btn primary" to="/jobs">
-            New automation job
-          </Link>
         </div>
       </div>
 

@@ -15,10 +15,10 @@ class Role(str, Enum):
 class User(Document):
     name: str
     email: EmailStr
-    password_hash: str = Field(..., exclude=True)
+    password_hash: str = Field(..., alias="passwordHash", alias_priority=2, exclude=True)
     role: Role = Role.VIEWER
     active: bool = True
-    last_login_at: Optional[datetime] = None
+    last_login_at: Optional[datetime] = Field(default=None, alias="lastLoginAt", alias_priority=2)
 
     class Settings:
         name = "users"

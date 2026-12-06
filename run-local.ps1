@@ -9,7 +9,7 @@ Start-Process powershell -ArgumentList "-NoExit","-Command","mongod --dbpath '$b
 Start-Sleep -Seconds 2
 
 Write-Host "Starting backend API (Python FastAPI)..."
-Start-Process powershell -ArgumentList "-NoExit","-Command","Set-Location '$backendDir'; .\venv\Scripts\Activate.ps1; uvicorn app.main:app --host 0.0.0.0 --port 5000 --reload" -WindowStyle Normal
+Start-Process powershell -ArgumentList "-NoExit","-Command","Set-Location '$backendDir'; .\venv\Scripts\Activate.ps1; uvicorn app.main:app --host 0.0.0.0 --port 5001 --reload" -WindowStyle Normal
 
 Start-Sleep -Seconds 2
 

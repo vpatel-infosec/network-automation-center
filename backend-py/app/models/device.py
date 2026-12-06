@@ -1,5 +1,5 @@
 from beanie import Document, Link
-from pydantic import Field
+from pydantic import BaseModel, Field
 from typing import List, Optional, Dict, Any
 from datetime import datetime
 from enum import Enum
@@ -41,7 +41,7 @@ class BackupStatus(str, Enum):
     UNCHANGED = 'unchanged'
     FAILED = 'failed'
 
-class DeviceStatus(BackupStatus):
+class DeviceStatus(BaseModel):
     reachable: bool = False
     last_checked_at: Optional[datetime] = None
     last_check_message: str = ""
